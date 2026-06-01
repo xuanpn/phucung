@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎤 Nhân Vật Biết Nói Tiếng Việt</title>
+    <meta name="description" content="Ứng dụng giáo dục vui nhộn cho trẻ em - Chọn nhân vật dễ thương và nghe phát âm Tiếng Việt">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --rabbit-primary: #FF69B4;
+            --rabbit-secondary: #FFB6C1;
+            --robot-primary: #0288D1;
+            --robot-secondary: #4FC3F7;
+            --cat-primary: #FF9800;
+            --cat-secondary: #FFB74D;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            overflow-x: hidden;
+            color: #333;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* === FLOATING BUBBLES === */
+        .bubble {
+            position: fixed;
+            border-radius: 50%;
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) rotate(0deg) scale(0.5); opacity: 0; }
+            10% { opacity: 0.12; }
+            90% { opacity: 0.12; }
+            100% { transform: translateY(-120px) rotate(360deg) scale(1); opacity: 0; }
+        }
+
+        /* === MAIN CONTAINER === */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        /* === HEADER === */
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            color: white;
+            text-shadow: 0 3px 15px rgba(0,0,0,0.3);
+            margin-bottom: 6px;
+            animation: bounceIn 0.8s ease;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 1.05em;
+            color: rgba(255,255,255,0.9);
+            text-shadow: 0 1px 5px rgba(0,0,0,0.2);
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.95); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* === CHARACTER SELECTOR === */
+        .char-selector {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .char-card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 16px 24px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+            border: 3px solid transparent;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            user-select: none;
+            min-width: 130px;
+        }
+
+        .char-card:hover {
+            transform: translateY(-6px) scale(1.03);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+        }
+
+        .char-card.active { transform: translateY(-4px); }
+        .char-card[data-char="rabbit"].active { border-color: var(--rabbit-primary); box-shadow: 0 6px 25px rgba(0,0,0,0.15), 0 0 0 3px rgba(255,105,180,0.2); }
+        .char-card[data-char="robot"].active { border-color: var(--robot-primary); box-shadow: 0 6px 25px rgba(0,0,0,0.15), 0 0 0 3px rgba(2,136,209,0.2); }
+        .char-card[data-char="cat"].active { border-color: var(--cat-primary); box-shadow: 0 6px 25px rgba(0,0,0,0.15), 0 0 0 3px rgba(255,152,0,0.2); }
+
+        .char-card .char-icon { font-size: 2.8em; display: block; margin-bottom: 6px; }
+        .char-card .char-name { font-size: 1.1em; font-weight: 700; color: #555; display: block; }
+        .char-card .char-voice { font-size: 0.78em; font-weight: 600; color: #999; display: block; margin-top: 4px; }
+
+        /* Mobile tip banner */
+        .mobile-tip {
+            display: none;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.92);
+            border-radius: 14px;
+            text-align: center;
+            font-size: 0.88em;
+            color: #E65100;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+            border: 1px solid #FFB74D;
+            line-height: 1.6;
+        }
+        @media (max-width: 768px) {
+            .mobile-tip { display: block; }
+        }
+
+        /* === STAGE === */
+        .stage {
+            background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 40%, #90EE90 60%, #228B22 100%);
+            border-radius: 28px;
+            min-height: 340px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.2), inset 0 0 80px rgba(255,255,255,0.1);
+            border: 3px solid rgba(255,255,255,0.3);
+        }
+
+        .cloud { position: absolute; background: white; border-radius: 50px; opacity: 0.7; }
+        .cloud::before, .cloud::after { content: ''; position: absolute; background: white; border-radius: 50%; }
+        .cloud-1 { width: 80px; height: 30px; top: 30px; left: 10%; animation: cloudDrift 20s linear infinite; }
+        .cloud-1::before { width: 40px; height: 40px; top: -20px; left: 10px; }
+        .cloud-1::after { width: 50px; height: 35px; top: -15px; left: 30px; }
+        .cloud-2 { width: 60px; height: 22px; top: 55px; right: 15%; animation: cloudDrift 25s linear infinite reverse; }
+        .cloud-2::before { width: 30px; height: 30px; top: -15px; left: 8px; }
+        .cloud-2::after { width: 35px; height: 25px; top: -10px; left: 22px; }
+        .cloud-3 { width: 70px; height: 25px; top: 20px; left: 50%; animation: cloudDrift 18s linear infinite; }
+        .cloud-3::before { width: 35px; height: 35px; top: -18px; left: 10px; }
+        .cloud-3::after { width: 40px; height: 28px; top: -12px; left: 28px; }
+
+        @keyframes cloudDrift {
+            0% { transform: translateX(-120px); }
+            100% { transform: translateX(calc(100vw + 120px)); }
+        }
+
+        .grass { position: absolute; bottom: 0; left: 0; right: 0; height: 50px; background: linear-gradient(180deg, #4CAF50, #2E7D32); border-radius: 0 0 25px 25px; }
+
+        .sun {
+            position: absolute; top: 20px; right: 30px; width: 50px; height: 50px;
+            background: radial-gradient(circle, #FFD700, #FFA500); border-radius: 50%;
+            box-shadow: 0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,165,0,0.3);
+            animation: sunPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes sunPulse {
+            0%, 100% { box-shadow: 0 0 30px rgba(255,215,0,0.6), 0 0 60px rgba(255,165,0,0.3); }
+            50% { box-shadow: 0 0 40px rgba(255,215,0,0.8), 0 0 80px rgba(255,165,0,0.4); }
+        }
+
+        .character-display {
+            position: absolute; bottom: 45px; left: 50%; transform: translateX(-50%);
+            transition: all 0.4s ease;
+        }
+
+        .character-display svg {
+            width: 180px; height: 250px;
+            filter: drop-shadow(0 5px 15px rgba(0,0,0,0.15));
+            transition: transform 0.3s ease;
+        }
+
+        .character-display.speaking-anim svg { animation: charBounce 0.6s ease-in-out infinite; }
+
+        @keyframes charBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .speech-bubble {
+            position: absolute; top: 15px; left: 50%; transform: translateX(-50%);
+            background: white; border-radius: 20px; padding: 14px 20px;
+            max-width: 70%; min-width: 120px; font-size: 1em; color: #333;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.12);
+            opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
+            transform: translateX(-50%) translateY(10px); z-index: 10;
+            text-align: center; line-height: 1.5; word-wrap: break-word;
+        }
+
+        .speech-bubble.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        .speech-bubble::after {
+            content: ''; position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
+            border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 14px solid white;
+        }
+
+        .mouth-closed { transition: all 0.1s ease; }
+        .mouth-open { transition: all 0.1s ease; display: none; }
+        .speaking .mouth-closed { display: none; }
+        .speaking .mouth-open { display: block !important; }
+
+        /* === CONTROLS === */
+        .controls {
+            background: rgba(255,255,255,0.95); border-radius: 24px; padding: 24px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.15); backdrop-filter: blur(10px);
+        }
+
+        .controls textarea {
+            width: 100%; min-height: 100px; border: 2px solid #E0E0E0; border-radius: 16px;
+            padding: 16px; font-size: 1.05em; font-family: inherit; resize: vertical;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease; outline: none;
+            line-height: 1.6; color: #333;
+        }
+
+        .controls textarea:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.15); }
+        .controls textarea::placeholder { color: #aaa; }
+
+        .button-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+
+        .btn {
+            padding: 14px 36px; border: none; border-radius: 50px; font-size: 1.15em;
+            font-weight: 700; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex; align-items: center; gap: 8px; font-family: inherit; letter-spacing: 0.5px;
+        }
+
+        .btn-speak {
+            background: linear-gradient(135deg, #43e97b, #38f9d7); color: #1a5c2a;
+            box-shadow: 0 4px 20px rgba(67,233,123,0.4);
+        }
+        .btn-speak:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 8px 30px rgba(67,233,123,0.5); }
+        .btn-speak:active { transform: translateY(0) scale(0.98); }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #f78ca0, #f9748f); color: #6b1a27;
+            box-shadow: 0 4px 20px rgba(249,116,143,0.4);
+        }
+        .btn-stop:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 8px 30px rgba(249,116,143,0.5); }
+        .btn-stop:active { transform: translateY(0) scale(0.98); }
+
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+        .speed-control {
+            display: flex; align-items: center; gap: 12px; margin-top: 16px;
+            padding: 12px 16px; background: #f5f5f5; border-radius: 14px;
+            flex-wrap: wrap; justify-content: center;
+        }
+
+        .speed-control label { font-weight: 600; color: #666; font-size: 0.95em; }
+
+        .speed-control input[type="range"] {
+            flex: 1; min-width: 120px; max-width: 250px; height: 6px;
+            -webkit-appearance: none; appearance: none;
+            background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 3px; outline: none;
+        }
+
+        .speed-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+            background: white; border: 3px solid #667eea; cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .speed-value { font-weight: 700; color: #667eea; min-width: 35px; text-align: center; }
+
+        /* === TTS MODE INDICATOR === */
+        .tts-mode {
+            display: flex; align-items: center; gap: 8px; margin-top: 12px;
+            padding: 8px 14px; border-radius: 10px; font-size: 0.88em; font-weight: 600;
+        }
+        .tts-mode.native { background: #E8F5E9; color: #2E7D32; }
+        .tts-mode.google { background: #E3F2FD; color: #1565C0; }
+        .tts-mode .mode-dot {
+            width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+        }
+        .tts-mode.native .mode-dot { background: #4CAF50; }
+        .tts-mode.google .mode-dot { background: #2196F3; }
+
+        /* === SETUP PANEL === */
+        .setup-panel {
+            margin-top: 20px; background: rgba(255,255,255,0.95); border-radius: 20px;
+            overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .setup-header {
+            background: linear-gradient(135deg, #FF9800, #F57C00); color: white;
+            padding: 14px 20px; cursor: pointer; display: flex; align-items: center;
+            justify-content: space-between; user-select: none;
+            transition: background 0.3s ease;
+        }
+        .setup-header:hover { background: linear-gradient(135deg, #FFA726, #FF9800); }
+
+        .setup-header h3 { font-size: 1em; display: flex; align-items: center; gap: 8px; }
+        .setup-arrow { transition: transform 0.3s ease; font-size: 1.2em; }
+        .setup-arrow.open { transform: rotate(180deg); }
+
+        .setup-body {
+            max-height: 0; overflow: hidden; transition: max-height 0.4s ease;
+        }
+        .setup-body.open { max-height: 800px; }
+
+        .setup-content { padding: 20px; }
+
+        .setup-section {
+            margin-bottom: 18px; padding: 16px; border-radius: 14px;
+            border: 1px solid #eee;
+        }
+        .setup-section:last-child { margin-bottom: 0; }
+
+        .setup-section h4 {
+            font-size: 0.95em; margin-bottom: 10px; display: flex;
+            align-items: center; gap: 8px; color: #444;
+        }
+
+        .setup-section ol {
+            padding-left: 20px; font-size: 0.9em; color: #555; line-height: 1.8;
+        }
+
+        .btn-settings {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 22px; background: linear-gradient(135deg, #2196F3, #1976D2);
+            color: white; border: none; border-radius: 12px; font-size: 0.95em;
+            font-weight: 700; cursor: pointer; font-family: inherit;
+            transition: all 0.3s ease; margin-top: 10px;
+            box-shadow: 0 3px 12px rgba(33,150,243,0.3);
+        }
+        .btn-settings:hover {
+            transform: translateY(-2px); box-shadow: 0 6px 20px rgba(33,150,243,0.4);
+        }
+
+        .setup-note {
+            background: #E8F5E9; padding: 10px 14px; border-radius: 10px;
+            font-size: 0.88em; color: #2E7D32; margin-top: 12px;
+            display: flex; align-items: flex-start; gap: 8px; line-height: 1.5;
+        }
+
+        /* === SOUND WAVES === */
+        .sound-waves {
+            position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%);
+            display: none; gap: 4px; align-items: flex-end; z-index: 5;
+        }
+        .sound-waves.active { display: flex; }
+
+        .sound-wave-bar {
+            width: 4px; background: rgba(255,255,255,0.7); border-radius: 2px;
+            animation: waveAnim 0.5s ease-in-out infinite alternate;
+        }
+        .sound-wave-bar:nth-child(1) { height: 12px; animation-delay: 0s; }
+        .sound-wave-bar:nth-child(2) { height: 20px; animation-delay: 0.1s; }
+        .sound-wave-bar:nth-child(3) { height: 28px; animation-delay: 0.2s; }
+        .sound-wave-bar:nth-child(4) { height: 20px; animation-delay: 0.3s; }
+        .sound-wave-bar:nth-child(5) { height: 12px; animation-delay: 0.4s; }
+
+        @keyframes waveAnim {
+            0% { transform: scaleY(0.4); }
+            100% { transform: scaleY(1); }
+        }
+
+        .star {
+            position: absolute; font-size: 1.2em;
+            animation: starPop 0.8s ease forwards; opacity: 0;
+        }
+
+        @keyframes starPop {
+            0% { transform: scale(0) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.2) rotate(180deg); opacity: 1; }
+            100% { transform: scale(0) rotate(360deg) translateY(-30px); opacity: 0; }
+        }
+
+        .footer {
+            text-align: center; margin-top: 24px;
+            color: rgba(255,255,255,0.7); font-size: 0.85em;
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 500px) {
+            .header h1 { font-size: 1.6em; }
+            .header p { font-size: 0.9em; }
+            .char-selector { gap: 8px; }
+            .char-card { padding: 12px 16px; min-width: 95px; }
+            .char-card .char-icon { font-size: 2.2em; }
+            .char-card .char-name { font-size: 0.95em; }
+            .stage { min-height: 280px; }
+            .character-display svg { width: 140px; height: 195px; }
+            .speech-bubble { font-size: 0.85em; max-width: 80%; padding: 10px 14px; }
+            .btn { padding: 12px 28px; font-size: 1em; }
+            .controls { padding: 18px; }
+            .controls textarea { min-height: 80px; font-size: 0.95em; }
+        }
+
+        @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Header -->
+    <header class="header">
+        <h1>🎤 Nhân Vật Biết Nói 🎤</h1>
+        <p>Chọn nhân vật yêu thích, nhập chữ rồi bấm <b>Nói</b> để nghe Tiếng Việt nhé!</p>
+    </header>
+
+    <!-- Character Selector -->
+    <div class="char-selector">
+        <div class="char-card active" data-char="rabbit" onclick="selectCharacter('rabbit', this)">
+            <span class="char-icon">🐰</span>
+            <span class="char-name">Thỏ Hồng</span>
+            <span class="char-voice">🎀 Giọng em bé</span>
+        </div>
+        <div class="char-card" data-char="robot" onclick="selectCharacter('robot', this)">
+            <span class="char-icon">🤖</span>
+            <span class="char-name">Robot Xanh</span>
+            <span class="char-voice">⚡ Giọng người máy</span>
+        </div>
+        <div class="char-card" data-char="cat" onclick="selectCharacter('cat', this)">
+            <span class="char-icon">🐱</span>
+            <span class="char-name">Mèo Cam</span>
+            <span class="char-voice">🎵 Giọng dễ thương</span>
+        </div>
+    </div>
+
+    <!-- Stage -->
+    <div class="stage" id="stage">
+        <div class="sun"></div>
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+
+        <div class="speech-bubble" id="speechBubble"></div>
+
+        <div class="sound-waves" id="soundWaves">
+            <div class="sound-wave-bar"></div>
+            <div class="sound-wave-bar"></div>
+            <div class="sound-wave-bar"></div>
+            <div class="sound-wave-bar"></div>
+            <div class="sound-wave-bar"></div>
+        </div>
+
+        <div class="character-display" id="characterDisplay">
+            <!-- Default rabbit SVG inline so it shows even without JS -->
+            <svg viewBox="0 0 200 290" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="72" cy="55" rx="18" ry="55" fill="#FFB6C1" stroke="#FF69B4" stroke-width="2"/>
+                <ellipse cx="72" cy="55" rx="10" ry="40" fill="#FFC0CB"/>
+                <ellipse cx="128" cy="55" rx="18" ry="55" fill="#FFB6C1" stroke="#FF69B4" stroke-width="2"/>
+                <ellipse cx="128" cy="55" rx="10" ry="40" fill="#FFC0CB"/>
+                <ellipse cx="100" cy="140" rx="62" ry="58" fill="white" stroke="#FFB6C1" stroke-width="2.5"/>
+                <ellipse cx="78" cy="128" rx="13" ry="15" fill="white" stroke="#ddd" stroke-width="1"/>
+                <circle cx="80" cy="128" r="9" fill="#2c2c2c"/>
+                <circle cx="83" cy="124" r="3.5" fill="white"/>
+                <ellipse cx="122" cy="128" rx="13" ry="15" fill="white" stroke="#ddd" stroke-width="1"/>
+                <circle cx="120" cy="128" r="9" fill="#2c2c2c"/>
+                <circle cx="123" cy="124" r="3.5" fill="white"/>
+                <ellipse cx="58" cy="148" rx="12" ry="7" fill="#FFB6C1" opacity="0.5"/>
+                <ellipse cx="142" cy="148" rx="12" ry="7" fill="#FFB6C1" opacity="0.5"/>
+                <ellipse cx="100" cy="145" rx="6" ry="4.5" fill="#FF69B4"/>
+                <g class="mouth-closed">
+                    <path d="M88,157 Q94,164 100,157" fill="none" stroke="#FF69B4" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M100,157 Q106,164 112,157" fill="none" stroke="#FF69B4" stroke-width="2" stroke-linecap="round"/>
+                </g>
+                <g class="mouth-open">
+                    <ellipse cx="100" cy="160" rx="14" ry="12" fill="#FF1493"/>
+                    <ellipse cx="100" cy="165" rx="8" ry="5" fill="#C2185B"/>
+                </g>
+                <ellipse cx="100" cy="232" rx="48" ry="44" fill="white" stroke="#FFB6C1" stroke-width="2.5"/>
+                <ellipse cx="100" cy="236" rx="30" ry="28" fill="#FFF0F5"/>
+                <ellipse cx="62" cy="250" rx="14" ry="10" fill="white" stroke="#FFB6C1" stroke-width="2"/>
+                <ellipse cx="138" cy="250" rx="14" ry="10" fill="white" stroke="#FFB6C1" stroke-width="2"/>
+                <ellipse cx="78" cy="278" rx="18" ry="10" fill="white" stroke="#FFB6C1" stroke-width="2"/>
+                <ellipse cx="122" cy="278" rx="18" ry="10" fill="white" stroke="#FFB6C1" stroke-width="2"/>
+            </svg>
+        </div>
+        <div class="grass"></div>
+    </div>
+
+    <!-- Mobile tip -->
+    <div class="mobile-tip" id="mobileTip">
+        📱 <b>Mẹo trên điện thoại:</b> Nếu không nghe được tiếng, hãy mở file này bằng trình duyệt <b>Safari</b> (iPhone) hoặc <b>Chrome</b> (Android) thay vì mở trong Zalo/Messenger nhé!
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <textarea id="textInput" placeholder="✏️ Nhập hoặc dán (Ctrl+V) đoạn văn bản Tiếng Việt vào đây...&#10;&#10;Ví dụ: Xin chào các bạn! Mình là Thỏ Hồng, rất vui được gặp các bạn!" maxlength="2000"></textarea>
+
+        <div class="button-row">
+            <button class="btn btn-speak" id="speakBtn" onclick="speakText()">
+                🔊 Nói đi nào!
+            </button>
+            <button class="btn btn-stop" id="stopBtn" onclick="stopSpeaking()" disabled>
+                ⏹ Dừng lại
+            </button>
+        </div>
+
+        <div class="speed-control">
+            <label>🐢 Tốc độ nói:</label>
+            <input type="range" id="speedRange" min="0.3" max="1.8" step="0.1" value="0.9" oninput="updateSpeedDisplay()">
+            <span class="speed-value" id="speedValue">0.9x</span>
+            <label>🐇</label>
+        </div>
+
+        <!-- TTS Mode indicator -->
+        <div class="tts-mode" id="ttsMode" style="display:none;">
+            <span class="mode-dot"></span>
+            <span id="ttsModeText"></span>
+        </div>
+    </div>
+
+    <!-- Setup Panel -->
+    <div class="setup-panel" id="setupPanel" style="display:none;">
+        <div class="setup-header" onclick="toggleSetup()">
+            <h3>⚙️ Hướng dẫn cài giọng Tiếng Việt (để dùng offline)</h3>
+            <span class="setup-arrow" id="setupArrow">▼</span>
+        </div>
+        <div class="setup-body" id="setupBody">
+            <div class="setup-content">
+
+                <div class="setup-note">
+                    <span>✅</span>
+                    <span>Ứng dụng đang sử dụng <b>Google Dịch</b> để đọc Tiếng Việt (cần có mạng Internet). Nếu bạn muốn dùng <b>không cần mạng (offline)</b>, hãy cài giọng Tiếng Việt theo hướng dẫn bên dưới.</span>
+                </div>
+
+                <!-- Windows -->
+                <div class="setup-section" id="setupWindows">
+                    <h4>💻 Trên máy tính Windows</h4>
+                    <ol>
+                        <li>Bấm nút <b>"Mở Cài đặt Ngôn ngữ"</b> bên dưới</li>
+                        <li>Bấm <b>"Add a language"</b> (Thêm ngôn ngữ)</li>
+                        <li>Tìm <b>"Tiếng Việt"</b> và bấm <b>Install</b></li>
+                        <li>Đợi tải xong, <b>khởi động lại trình duyệt</b> là được!</li>
+                    </ol>
+                    <button class="btn-settings" onclick="openWindowsSettings()">
+                        ⚙️ Mở Cài đặt Ngôn ngữ Windows
+                    </button>
+                </div>
+
+                <!-- Android -->
+                <div class="setup-section">
+                    <h4>📱 Trên điện thoại Android</h4>
+                    <ol>
+                        <li>Vào <b>Cài đặt</b> (Settings)</li>
+                        <li>Tìm <b>"Chuyển văn bản thành giọng nói"</b> (Text-to-Speech)</li>
+                        <li>Chọn <b>Google TTS</b> làm công cụ mặc định</li>
+                        <li>Bấm <b>Ngôn ngữ → Tiếng Việt</b>, tải gói giọng nói về</li>
+                        <li>Quay lại ứng dụng và thử lại!</li>
+                    </ol>
+                </div>
+
+                <!-- iPhone -->
+                <div class="setup-section">
+                    <h4>🍎 Trên iPhone / iPad</h4>
+                    <ol>
+                        <li>Vào <b>Cài đặt → Trợ năng → Nội dung được đọc</b></li>
+                        <li>Bấm <b>Giọng nói → Tiếng Việt</b></li>
+                        <li>Tải một giọng nói Tiếng Việt về</li>
+                        <li>Quay lại trình duyệt Safari và thử lại!</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Được tạo với ❤️ dành cho các bạn nhỏ Việt Nam
+    </div>
+</div>
+
+<script>
+    // ============================================
+    // CHARACTER SVG DEFINITIONS
+    // ============================================
+    const characterSVGs = {
+        rabbit: `
+        <svg viewBox="0 0 200 290" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="72" cy="55" rx="18" ry="55" fill="#FFB6C1" stroke="#FF69B4" stroke-width="2"/>
+            <ellipse cx="72" cy="55" rx="10" ry="40" fill="#FFC0CB"/>
+            <ellipse cx="128" cy="55" rx="18" ry="55" fill="#FFB6C1" stroke="#FF69B4" stroke-width="2"/>
+            <ellipse cx="128" cy="55" rx="10" ry="40" fill="#FFC0CB"/>
+            <ellipse cx="100" cy="140" rx="62" ry="58" fill="white" stroke="#FFB6C1" stroke-width="2.5"/>
+            <ellipse cx="78" cy="128" rx="13" ry="15" fill="white" stroke="#ddd" stroke-width="1"/>
+            <circle cx="80" cy="128" r="9" fill="#2c2c2c"/>
+            <circle cx="83" cy="124" r="3.5" fill="white"/>
+            <circle cx="77" cy="131" r="1.5" fill="white"/>
+            <ellipse cx="122" cy="128" rx="13" ry="15" fill="white" stroke="#ddd" stroke-width="1"/>
+            <circle cx="120" cy="128" r="9" fill="#2c2c2c"/>
+            <circle cx="123" cy="124" r="3.5" fill="white"/>
+            <circle cx="117" cy="131" r="1.5" fill="white"/>
+            <path d="M65,112 Q78,105 90,112" fill="none" stroke="#FF69B4" stroke-width="2" stroke-linecap="round"/>
+            <path d="M110,112 Q122,105 135,112" fill="none" stroke="#FF69B4" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="58" cy="148" rx="12" ry="7" fill="#FFB6C1" opacity="0.5"/>
+            <ellipse cx="142" cy="148" rx="12" ry="7" fill="#FFB6C1" opacity="0.5"/>
+            <ellipse cx="100" cy="145" rx="6" ry="4.5" fill="#FF69B4"/>
+            <g class="mouth-closed">
+                <path d="M88,157 Q94,164 100,157" fill="none" stroke="#FF69B4" stroke-width="2" stroke-linecap="round"/>
+                <path d="M100,157 Q106,164 112,157" fill="none" stroke="#FF69B4" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="mouth-open">
+                <ellipse cx="100" cy="160" rx="14" ry="12" fill="#FF1493"/>
+                <ellipse cx="100" cy="165" rx="8" ry="5" fill="#C2185B"/>
+            </g>
+            <ellipse cx="100" cy="232" rx="48" ry="44" fill="white" stroke="#FFB6C1" stroke-width="2.5"/>
+            <ellipse cx="100" cy="236" rx="30" ry="28" fill="#FFF0F5"/>
+            <ellipse cx="62" cy="250" rx="14" ry="10" fill="white" stroke="#FFB6C1" stroke-width="2"/>
+            <ellipse cx="138" cy="250" rx="14" ry="10" fill="white" stroke="#FFB6C1" stroke-width="2"/>
+            <ellipse cx="78" cy="278" rx="18" ry="10" fill="white" stroke="#FFB6C1" stroke-width="2"/>
+            <ellipse cx="122" cy="278" rx="18" ry="10" fill="white" stroke="#FFB6C1" stroke-width="2"/>
+        </svg>`,
+
+        robot: `
+        <svg viewBox="0 0 200 290" xmlns="http://www.w3.org/2000/svg">
+            <line x1="100" y1="25" x2="100" y2="55" stroke="#90A4AE" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="100" cy="20" r="8" fill="#4FC3F7">
+                <animate attributeName="fill" values="#4FC3F7;#E040FB;#FFEB3B;#4FC3F7" dur="2s" repeatCount="indefinite"/>
+            </circle>
+            <rect x="32" y="55" width="136" height="100" rx="20" ry="20" fill="#78909C" stroke="#546E7A" stroke-width="2.5"/>
+            <rect x="42" y="62" width="116" height="40" rx="12" fill="#90A4AE" opacity="0.4"/>
+            <circle cx="72" cy="100" r="18" fill="#263238" stroke="#455A64" stroke-width="2"/>
+            <circle cx="72" cy="100" r="13" fill="#00E5FF">
+                <animate attributeName="fill" values="#00E5FF;#00B0FF;#00E5FF" dur="3s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="72" cy="100" r="6" fill="#263238"/>
+            <circle cx="76" cy="95" r="3" fill="white"/>
+            <circle cx="128" cy="100" r="18" fill="#263238" stroke="#455A64" stroke-width="2"/>
+            <circle cx="128" cy="100" r="13" fill="#00E5FF">
+                <animate attributeName="fill" values="#00E5FF;#00B0FF;#00E5FF" dur="3s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="128" cy="100" r="6" fill="#263238"/>
+            <circle cx="132" cy="95" r="3" fill="white"/>
+            <g class="mouth-closed">
+                <rect x="72" y="128" width="56" height="10" rx="5" fill="#455A64"/>
+                <line x1="86" y1="128" x2="86" y2="138" stroke="#546E7A" stroke-width="1.5"/>
+                <line x1="100" y1="128" x2="100" y2="138" stroke="#546E7A" stroke-width="1.5"/>
+                <line x1="114" y1="128" x2="114" y2="138" stroke="#546E7A" stroke-width="1.5"/>
+            </g>
+            <g class="mouth-open">
+                <rect x="72" y="122" width="56" height="24" rx="6" fill="#455A64"/>
+                <rect x="76" y="126" width="48" height="16" rx="4" fill="#00E5FF" opacity="0.5">
+                    <animate attributeName="opacity" values="0.3;0.7;0.3" dur="0.3s" repeatCount="indefinite"/>
+                </rect>
+                <line x1="86" y1="122" x2="86" y2="146" stroke="#546E7A" stroke-width="1.5"/>
+                <line x1="100" y1="122" x2="100" y2="146" stroke="#546E7A" stroke-width="1.5"/>
+                <line x1="114" y1="122" x2="114" y2="146" stroke="#546E7A" stroke-width="1.5"/>
+            </g>
+            <rect x="88" y="155" width="24" height="15" fill="#90A4AE" rx="4"/>
+            <rect x="40" y="170" width="120" height="80" rx="16" fill="#78909C" stroke="#546E7A" stroke-width="2.5"/>
+            <rect x="60" y="182" width="80" height="36" rx="8" fill="#263238"/>
+            <text x="100" y="205" text-anchor="middle" fill="#00E5FF" font-size="12" font-family="monospace">HELLO!</text>
+            <circle cx="68" cy="232" r="6" fill="#F44336"/>
+            <circle cx="88" cy="232" r="6" fill="#FFEB3B"/>
+            <circle cx="108" cy="232" r="6" fill="#4CAF50"/>
+            <rect x="18" y="178" width="20" height="50" rx="10" fill="#90A4AE" stroke="#78909C" stroke-width="2"/>
+            <circle cx="28" cy="233" r="10" fill="#90A4AE" stroke="#78909C" stroke-width="2"/>
+            <rect x="162" y="178" width="20" height="50" rx="10" fill="#90A4AE" stroke="#78909C" stroke-width="2"/>
+            <circle cx="172" cy="233" r="10" fill="#90A4AE" stroke="#78909C" stroke-width="2"/>
+            <rect x="52" y="250" width="34" height="20" rx="10" fill="#546E7A" stroke="#455A64" stroke-width="2"/>
+            <rect x="114" y="250" width="34" height="20" rx="10" fill="#546E7A" stroke="#455A64" stroke-width="2"/>
+        </svg>`,
+
+        cat: `
+        <svg viewBox="0 0 200 290" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="55,100 40,30 85,80" fill="#FF9800" stroke="#E65100" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="58,92 48,42 80,80" fill="#FFB74D"/>
+            <polygon points="145,100 160,30 115,80" fill="#FF9800" stroke="#E65100" stroke-width="2" stroke-linejoin="round"/>
+            <polygon points="142,92 152,42 120,80" fill="#FFB74D"/>
+            <ellipse cx="100" cy="130" rx="60" ry="55" fill="#FF9800" stroke="#E65100" stroke-width="2.5"/>
+            <ellipse cx="100" cy="140" rx="48" ry="42" fill="#FFB74D"/>
+            <path d="M100,78 L96,95 L100,90 L104,95 Z" fill="#E65100" opacity="0.6"/>
+            <ellipse cx="76" cy="122" rx="14" ry="16" fill="white" stroke="#ddd" stroke-width="1"/>
+            <ellipse cx="76" cy="122" rx="9" ry="14" fill="#4CAF50"/>
+            <ellipse cx="76" cy="122" rx="4" ry="13" fill="#1B5E20"/>
+            <circle cx="79" cy="117" r="3" fill="white"/>
+            <ellipse cx="124" cy="122" rx="14" ry="16" fill="white" stroke="#ddd" stroke-width="1"/>
+            <ellipse cx="124" cy="122" rx="9" ry="14" fill="#4CAF50"/>
+            <ellipse cx="124" cy="122" rx="4" ry="13" fill="#1B5E20"/>
+            <circle cx="127" cy="117" r="3" fill="white"/>
+            <path d="M96,144 L100,140 L104,144 Z" fill="#E91E63"/>
+            <line x1="30" y1="140" x2="68" y2="148" stroke="#E65100" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <line x1="28" y1="152" x2="66" y2="154" stroke="#E65100" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <line x1="32" y1="164" x2="68" y2="160" stroke="#E65100" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <line x1="170" y1="140" x2="132" y2="148" stroke="#E65100" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <line x1="172" y1="152" x2="134" y2="154" stroke="#E65100" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <line x1="168" y1="164" x2="132" y2="160" stroke="#E65100" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <g class="mouth-closed">
+                <path d="M90,152 Q95,158 100,150" fill="none" stroke="#E91E63" stroke-width="2" stroke-linecap="round"/>
+                <path d="M100,150 Q105,158 110,152" fill="none" stroke="#E91E63" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="mouth-open">
+                <ellipse cx="100" cy="156" rx="13" ry="11" fill="#E91E63"/>
+                <ellipse cx="100" cy="161" rx="7" ry="4" fill="#C2185B"/>
+            </g>
+            <ellipse cx="100" cy="228" rx="50" ry="48" fill="#FF9800" stroke="#E65100" stroke-width="2.5"/>
+            <ellipse cx="100" cy="234" rx="32" ry="32" fill="#FFE0B2"/>
+            <ellipse cx="62" cy="258" rx="16" ry="12" fill="#FF9800" stroke="#E65100" stroke-width="2"/>
+            <circle cx="55" cy="256" r="3" fill="#FFB74D"/>
+            <circle cx="61" cy="252" r="3" fill="#FFB74D"/>
+            <circle cx="67" cy="256" r="3" fill="#FFB74D"/>
+            <ellipse cx="138" cy="258" rx="16" ry="12" fill="#FF9800" stroke="#E65100" stroke-width="2"/>
+            <circle cx="133" cy="256" r="3" fill="#FFB74D"/>
+            <circle cx="139" cy="252" r="3" fill="#FFB74D"/>
+            <circle cx="145" cy="256" r="3" fill="#FFB74D"/>
+            <path d="M148,230 Q175,220 170,190 Q168,170 180,160" fill="none" stroke="#FF9800" stroke-width="8" stroke-linecap="round"/>
+            <path d="M148,230 Q175,220 170,190 Q168,170 180,160" fill="none" stroke="#E65100" stroke-width="8" stroke-linecap="round" opacity="0.15"/>
+        </svg>`
+    };
+
+    // ============================================
+    // CHARACTER VOICE SETTINGS
+    // ============================================
+    const charVoiceSettings = {
+        rabbit: {
+            pitch: 1.8, rateMultiplier: 1.15,
+            googlePlaybackRate: 1.4,   // Cao vút → giọng em bé
+            effectType: 'child',
+            greeting: 'Xin chào! Mình là Thỏ Hồng nè! 🐰'
+        },
+        robot: {
+            pitch: 0.3, rateMultiplier: 0.8,
+            googlePlaybackRate: 0.78,  // Trầm → giọng máy
+            effectType: 'robot',
+            greeting: 'Xin... chào... Tôi... là... Robot... Xanh! 🤖'
+        },
+        cat: {
+            pitch: 1.4, rateMultiplier: 1.05,
+            googlePlaybackRate: 1.2,   // Hơi cao → giọng dễ thương
+            effectType: 'sweet',
+            greeting: 'Meo meo! Mình là Mèo Cam đây! 🐱'
+        }
+    };
+
+    // ============================================
+    // GLOBAL STATE
+    // ============================================
+    let currentChar = 'rabbit';
+    let isSpeaking = false;
+    let mouthInterval = null;
+    let voices = [];
+    let hasNativeVietnamese = false;
+    let currentAudio = null;
+    let audioQueue = [];
+    let isPlayingQueue = false;
+    let audioCtx = null;
+    let activeEffectNodes = []; // Track active Web Audio nodes for cleanup
+
+    // Lazy-init AudioContext (must be after user gesture)
+    function getAudioContext() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+    }
+
+    // Generate distortion curve for robot voice
+    function makeDistortionCurve(amount) {
+        const samples = 44100;
+        const curve = new Float32Array(samples);
+        const deg = Math.PI / 180;
+        for (let i = 0; i < samples; i++) {
+            const x = (i * 2) / samples - 1;
+            curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+        }
+        return curve;
+    }
+
+    // ============================================
+    // INIT
+    // ============================================
+    // Detect iOS
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    window.addEventListener('DOMContentLoaded', () => {
+        createBubbles();
+        loadCharacter('rabbit');
+        updateSpeedDisplay();
+
+        if (!('speechSynthesis' in window)) {
+            showTTSMode('google');
+            showSetupPanel();
+        } else {
+            loadVoices();
+            speechSynthesis.onvoiceschanged = loadVoices;
+            // Retry multiple times - iOS/mobile loads voices slowly
+            setTimeout(loadVoices, 300);
+            setTimeout(loadVoices, 800);
+            setTimeout(loadVoices, 1500);
+            setTimeout(loadVoices, 3000);
+        }
+
+        // iOS/mobile: unlock audio on first user touch
+        const unlockAudio = () => {
+            // Unlock speechSynthesis on iOS
+            if ('speechSynthesis' in window) {
+                const u = new SpeechSynthesisUtterance('');
+                u.volume = 0;
+                speechSynthesis.speak(u);
+                speechSynthesis.cancel();
+            }
+            // Unlock AudioContext
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                ctx.resume().then(() => ctx.close());
+            } catch(e) {}
+            // Also try loading voices again after unlock
+            setTimeout(loadVoices, 200);
+            document.removeEventListener('touchstart', unlockAudio);
+            document.removeEventListener('click', unlockAudio);
+        };
+        document.addEventListener('touchstart', unlockAudio, { once: true });
+        document.addEventListener('click', unlockAudio, { once: true });
+    });
+
+    function loadVoices() {
+        voices = speechSynthesis.getVoices();
+        const viVoice = voices.find(v => v.lang && v.lang.startsWith('vi'));
+        hasNativeVietnamese = !!viVoice;
+
+        // On iOS, speechSynthesis usually supports Vietnamese even if voice list is empty
+        // So we assume native Vietnamese on iOS
+        if (isIOS && !hasNativeVietnamese && voices.length === 0) {
+            hasNativeVietnamese = true; // iOS has built-in Vietnamese voice
+        }
+
+        if (hasNativeVietnamese) {
+            showTTSMode('native');
+            document.getElementById('setupPanel').style.display = 'none';
+        } else {
+            showTTSMode('google');
+            showSetupPanel();
+        }
+    }
+
+    function showTTSMode(mode) {
+        const el = document.getElementById('ttsMode');
+        const textEl = document.getElementById('ttsModeText');
+        el.style.display = 'flex';
+        el.className = 'tts-mode ' + mode;
+
+        if (mode === 'native') {
+            textEl.textContent = '✅ Đang dùng giọng Tiếng Việt có sẵn trên thiết bị (hoạt động cả khi không có mạng)';
+        } else {
+            textEl.textContent = '🌐 Đang dùng Google Dịch để đọc Tiếng Việt (cần có mạng Internet)';
+        }
+    }
+
+    function showSetupPanel() {
+        document.getElementById('setupPanel').style.display = 'block';
+    }
+
+    // ============================================
+    // SETUP PANEL
+    // ============================================
+    function toggleSetup() {
+        const body = document.getElementById('setupBody');
+        const arrow = document.getElementById('setupArrow');
+        body.classList.toggle('open');
+        arrow.classList.toggle('open');
+    }
+
+    function openWindowsSettings() {
+        try {
+            window.open('ms-settings:regionlanguage');
+        } catch(e) {
+            // Fallback: show manual instructions
+            alert('Không thể mở tự động. Bạn hãy làm thủ công:\n\n1. Bấm phím Windows + I để mở Cài đặt\n2. Chọn "Time & Language" (Thời gian & Ngôn ngữ)\n3. Chọn "Language" (Ngôn ngữ)\n4. Bấm "Add a language" và tìm "Tiếng Việt"\n5. Cài đặt xong, khởi động lại trình duyệt');
+        }
+    }
+
+    // ============================================
+    // BACKGROUND BUBBLES
+    // ============================================
+    function createBubbles() {
+        const colors = ['#FF69B4', '#4FC3F7', '#FFB74D', '#AB47BC', '#66BB6A', '#FFEB3B', '#EF5350'];
+        for (let i = 0; i < 18; i++) {
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            const size = Math.random() * 50 + 15;
+            bubble.style.width = size + 'px';
+            bubble.style.height = size + 'px';
+            bubble.style.left = Math.random() * 100 + '%';
+            bubble.style.background = colors[Math.floor(Math.random() * colors.length)];
+            bubble.style.animation = `floatUp ${Math.random() * 12 + 12}s linear ${Math.random() * 10}s infinite`;
+            document.body.appendChild(bubble);
+        }
+    }
+
+    // ============================================
+    // CHARACTER MANAGEMENT
+    // ============================================
+    function selectCharacter(charName, el) {
+        if (isSpeaking) stopSpeaking();
+        currentChar = charName;
+        document.querySelectorAll('.char-card').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        loadCharacter(charName);
+
+        // Show character greeting
+        const settings = charVoiceSettings[charName];
+        showBubble(settings.greeting);
+        setTimeout(() => {
+            if (!isSpeaking) document.getElementById('speechBubble').classList.remove('visible');
+        }, 2500);
+    }
+
+    function loadCharacter(charName) {
+        const display = document.getElementById('characterDisplay');
+        display.innerHTML = characterSVGs[charName];
+        display.classList.remove('speaking', 'speaking-anim');
+    }
+
+    // ============================================
+    // MAIN SPEAK FUNCTION
+    // ============================================
+    function speakText() {
+        const text = document.getElementById('textInput').value.trim();
+        if (!text) {
+            showBubble('Hãy nhập chữ vào ô bên dưới trước nhé! 😊');
+            shakeTextarea();
+            return;
+        }
+
+        if (isSpeaking) stopSpeaking();
+
+        // IMPORTANT: Call speak directly (no setTimeout!)
+        // iOS blocks audio if not called directly from user gesture
+        if (hasNativeVietnamese) {
+            speakNative(text);
+        } else {
+            speakGoogleTTS(text);
+        }
+    }
+
+    // ============================================
+    // NATIVE WEB SPEECH API
+    // ============================================
+    function speakNative(text) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'vi-VN';
+
+        const viVoice = voices.find(v => v.lang && v.lang.startsWith('vi'));
+        if (viVoice) utterance.voice = viVoice;
+
+        const settings = charVoiceSettings[currentChar];
+        const speedVal = parseFloat(document.getElementById('speedRange').value);
+        utterance.pitch = settings.pitch;
+        utterance.rate = speedVal * settings.rateMultiplier;
+
+        utterance.onstart = () => {
+            isSpeaking = true;
+            updateButtons(true);
+            showBubble(text);
+            startMouthAnimation();
+        };
+
+        utterance.onend = () => finishSpeaking();
+        utterance.onerror = (e) => {
+            if (e.error !== 'canceled') finishSpeaking();
+        };
+
+        speechSynthesis.speak(utterance);
+    }
+
+    // ============================================
+    // GOOGLE TRANSLATE TTS (FALLBACK)
+    // ============================================
+    function speakGoogleTTS(text) {
+        isSpeaking = true;
+        updateButtons(true);
+        showBubble(text);
+        startMouthAnimation();
+
+        // Split text into chunks of ~180 chars at sentence/word boundaries
+        const chunks = splitTextIntoChunks(text, 180);
+        audioQueue = chunks.map(chunk => {
+            const encoded = encodeURIComponent(chunk);
+            // Using translate.googleapis.com with client=gtx often bypasses CORS issues on hosted sites
+            return `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=vi&client=gtx&q=${encoded}`;
+        });
+
+        playNextChunk();
+    }
+
+    function splitTextIntoChunks(text, maxLen) {
+        const chunks = [];
+        let remaining = text.trim();
+
+        while (remaining.length > 0) {
+            if (remaining.length <= maxLen) {
+                chunks.push(remaining);
+                break;
+            }
+
+            // Try to split at sentence boundary (. ! ? ;)
+            let splitIdx = -1;
+            for (let i = maxLen; i >= maxLen / 2; i--) {
+                const ch = remaining[i];
+                if (ch === '.' || ch === '!' || ch === '?' || ch === ';' || ch === ',') {
+                    splitIdx = i + 1;
+                    break;
+                }
+            }
+
+            // Fallback: split at space
+            if (splitIdx === -1) {
+                splitIdx = remaining.lastIndexOf(' ', maxLen);
+                if (splitIdx < maxLen / 3) splitIdx = maxLen;
+            }
+
+            chunks.push(remaining.substring(0, splitIdx).trim());
+            remaining = remaining.substring(splitIdx).trim();
+        }
+
+        return chunks.filter(c => c.length > 0);
+    }
+
+    function playNextChunk() {
+        if (!isSpeaking || audioQueue.length === 0) {
+            finishSpeaking();
+            return;
+        }
+
+        // Cleanup previous effect nodes
+        cleanupAudioEffects();
+
+        const url = audioQueue.shift();
+        currentAudio = new Audio(url);
+
+        const speedVal = parseFloat(document.getElementById('speedRange').value);
+        const settings = charVoiceSettings[currentChar];
+        currentAudio.playbackRate = speedVal * settings.googlePlaybackRate;
+
+        // Add character-specific overlay sounds (no CORS issues!)
+        if (settings.effectType === 'robot') {
+            try {
+                const ctx = getAudioContext();
+
+                // 1. Low buzz: gives a "mechanical hum" feel
+                const buzz = ctx.createOscillator();
+                buzz.type = 'sawtooth';
+                buzz.frequency.value = 85;
+                const buzzGain = ctx.createGain();
+                buzzGain.gain.value = 0.06;
+                buzz.connect(buzzGain);
+                buzzGain.connect(ctx.destination);
+                buzz.start();
+                activeEffectNodes.push(buzz);
+
+                // 2. High-frequency beep overlay: "electronic" texture
+                const beep = ctx.createOscillator();
+                beep.type = 'square';
+                beep.frequency.value = 220;
+                const beepGain = ctx.createGain();
+                beepGain.gain.value = 0.03;
+                // Modulate the beep with a slow LFO for pulsing effect
+                const lfo = ctx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.value = 4; // 4Hz pulse
+                const lfoGain = ctx.createGain();
+                lfoGain.gain.value = 0.03;
+                lfo.connect(lfoGain);
+                lfoGain.connect(beepGain.gain);
+                beep.connect(beepGain);
+                beepGain.connect(ctx.destination);
+                beep.start();
+                lfo.start();
+                activeEffectNodes.push(beep);
+                activeEffectNodes.push(lfo);
+            } catch(e) {
+                console.warn('Robot overlay effects unavailable:', e.message);
+            }
+        }
+
+        currentAudio.onended = () => {
+            cleanupAudioEffects();
+            if (isSpeaking) playNextChunk();
+        };
+
+        currentAudio.onerror = () => {
+            cleanupAudioEffects();
+            console.warn('Audio chunk failed, trying next...');
+            if (isSpeaking && audioQueue.length > 0) {
+                playNextChunk();
+            } else {
+                finishSpeaking();
+                showBubble('Ối! Không thể phát âm thanh. Hãy kiểm tra kết nối mạng nhé! 📶');
+            }
+        };
+
+        currentAudio.play().catch(err => {
+            console.error('Play error:', err);
+            cleanupAudioEffects();
+            finishSpeaking();
+            showBubble('📱 Hãy bấm lại nút "Nói đi nào!" một lần nữa nhé!');
+        });
+    }
+
+    function cleanupAudioEffects() {
+        activeEffectNodes.forEach(node => {
+            try { node.stop(); } catch(e) {}
+        });
+        activeEffectNodes = [];
+    }
+
+    // ============================================
+    // STOP SPEAKING
+    // ============================================
+    function stopSpeaking() {
+        // Stop native speech
+        if ('speechSynthesis' in window) {
+            speechSynthesis.cancel();
+        }
+
+        // Cleanup Web Audio effects
+        cleanupAudioEffects();
+
+        // Stop Google TTS audio
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio.currentTime = 0;
+            currentAudio = null;
+        }
+        audioQueue = [];
+
+        finishSpeaking();
+    }
+
+    function finishSpeaking() {
+        isSpeaking = false;
+        stopMouthAnimation();
+        updateButtons(false);
+        document.getElementById('soundWaves').classList.remove('active');
+
+        setTimeout(() => {
+            if (!isSpeaking) {
+                document.getElementById('speechBubble').classList.remove('visible');
+            }
+        }, 2500);
+    }
+
+    function updateButtons(speaking) {
+        document.getElementById('speakBtn').disabled = speaking;
+        document.getElementById('stopBtn').disabled = !speaking;
+    }
+
+    // ============================================
+    // MOUTH ANIMATION
+    // ============================================
+    function startMouthAnimation() {
+        const display = document.getElementById('characterDisplay');
+        display.classList.add('speaking-anim');
+        document.getElementById('soundWaves').classList.add('active');
+
+        let isOpen = false;
+        mouthInterval = setInterval(() => {
+            display.classList.toggle('speaking', !isOpen);
+            isOpen = !isOpen;
+        }, 150);
+
+        spawnStars();
+    }
+
+    function stopMouthAnimation() {
+        const display = document.getElementById('characterDisplay');
+        display.classList.remove('speaking', 'speaking-anim');
+        if (mouthInterval) {
+            clearInterval(mouthInterval);
+            mouthInterval = null;
+        }
+    }
+
+    // ============================================
+    // SPEECH BUBBLE
+    // ============================================
+    function showBubble(text) {
+        const bubble = document.getElementById('speechBubble');
+        bubble.textContent = text.length > 100 ? text.substring(0, 100) + '...' : text;
+        bubble.classList.add('visible');
+    }
+
+    // ============================================
+    // VISUAL EFFECTS
+    // ============================================
+    function shakeTextarea() {
+        const ta = document.getElementById('textInput');
+        ta.style.animation = 'none';
+        ta.offsetHeight;
+        ta.style.animation = 'shake 0.4s ease';
+        ta.style.borderColor = '#f78ca0';
+        setTimeout(() => { ta.style.borderColor = '#E0E0E0'; }, 1500);
+    }
+
+    function spawnStars() {
+        const stage = document.getElementById('stage');
+        const emojis = ['⭐', '✨', '🌟', '💫', '🎵', '🎶'];
+        for (let i = 0; i < 6; i++) {
+            setTimeout(() => {
+                if (!isSpeaking) return;
+                const star = document.createElement('span');
+                star.className = 'star';
+                star.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                star.style.left = (20 + Math.random() * 60) + '%';
+                star.style.top = (30 + Math.random() * 30) + '%';
+                stage.appendChild(star);
+                setTimeout(() => star.remove(), 800);
+            }, i * 300);
+        }
+
+        if (isSpeaking) {
+            setTimeout(() => { if (isSpeaking) spawnStars(); }, 2000);
+        }
+    }
+
+    function updateSpeedDisplay() {
+        document.getElementById('speedValue').textContent = document.getElementById('speedRange').value + 'x';
+    }
+</script>
+
+</body>
+</html>
